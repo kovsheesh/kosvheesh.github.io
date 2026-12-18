@@ -88,12 +88,6 @@ ul.sec li{margin:4px 0}
 <textarea id="imp" placeholder="Вставьте JSON сюда" aria-label="JSON для загрузки"></textarea>
 <div class="row"><button class="btn pri" id="load">Загрузить</button><button class="btn" id="xss">Проверить XSS-атаку</button></div>
 <div class="msg" id="msg" role="status"></div>
-<h2>Как устроена защита</h2>
-<ul class="sec">
-<li>Весь пользовательский текст попадает в страницу только через <code>textContent</code> и текстовые узлы. HTML никогда не разбирается, поэтому тег <code>&lt;script&gt;</code> остаётся просто строкой.</li>
-<li>Каждый JSON (из хранилища и при загрузке) проходит валидатор с белым списком: известные типы блоков, лимиты длины, уникальные безопасные id. Лишние поля отбрасываются.</li>
-<li>Картинки принимаются только как <code>data:image</code> форматов PNG, JPEG, GIF, WebP до 300 КБ. SVG и внешние ссылки запрещены, поэтому <code>javascript:</code> и трекинг-пиксели не пройдут.</li>
-<li>Страница работает под строгой Content-Security-Policy хостинга: чужие скрипты и запросы заблокированы даже при ошибке в коде.</li>
 </ul>
 </section>
 </main>
