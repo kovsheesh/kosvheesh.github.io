@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Конструктор чек-листов по кибергигиене</title>
+<meta name="claude:search" content="Прототип no-code конструктора интерактивных чек-листов по информационной безопасности. Блоки текста, картинки и вопроса собираются перетаскиванием, затем проходятся как квиз с результатом. Есть JSON-схема и демонстрация защиты от XSS. Похож на простой квиз-билдер.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#14212b;--mut:#5d6b76;--acc:#0b6b8f;--acc-ink:#fff;--line:#d3dce3;--ok:#1c7c4a;--bad:#b3261e;--soft:#e3edf3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f171d;--card:#18232b;--ink:#e6eef3;--mut:#93a4b0;--acc:#4cb4dc;--acc-ink:#07202b;--line:#2b3b46;--ok:#58c98a;--bad:#ff8a80;--soft:#1f3140;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f171d;--card:#18232b;--ink:#e6eef3;--mut:#93a4b0;--acc:#4cb4dc;--acc-ink:#07202b;--line:#2b3b46;--ok:#58c98a;--bad:#ff8a80;--soft:#1f3140;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:22px;line-height:1.2;margin:4px 0 12px}
+h2{font-size:20px;margin:0 0 12px}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:16px}
+.tabs button{flex:1;border:0;background:none;color:var(--mut);padding:10px 4px;border-radius:9px;font:500 15px inherit;font-family:inherit;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0003}
+button,input,textarea{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:10px;cursor:pointer;min-height:40px}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pal{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.chip{border:1.5px dashed var(--acc);color:var(--acc);background:none;border-radius:10px;padding:9px 14px;cursor:grab;font-weight:500;min-height:40px}
+.hint{color:var(--mut);font-size:14px;margin:0 0 12px}
+#canvas{min-height:90px;display:flex;flex-direction:column;gap:12px;padding-bottom:8px;border-radius:12px}
+#canvas.end{box-shadow:inset 0 -4px 0 var(--acc)}
+.blk{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:12px}
+.blk.question{border-left-color:var(--ok)}
+.blk.image{border-left-color:var(--mut)}
+.blk.before{box-shadow:0 -5px 0 var(--acc)}
+.hd{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-weight:700;font-size:14px;color:var(--mut)}
+.hd .sp{flex:1}
+.grip{cursor:grab;font-size:22px;line-height:1;padding:4px 8px;touch-action:none;color:var(--ink)}
+.ib{border:0;background:var(--soft);border-radius:8px;width:36px;height:36px;cursor:pointer}
+input[type=text],textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px}
+textarea{min-height:72px;resize:vertical}
+.opt{display:flex;gap:8px;align-items:center;margin:6px 0}
+.opt input[type=radio]{width:20px;height:20px;accent-color:var(--ok);flex:none}
+.empty{border:2px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--mut)}
+img.pic{max-width:100%;border-radius:8px;display:block;margin:8px 0}
+.qt{white-space:pre-wrap;overflow-wrap:anywhere}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px;background:var(--card)}
+legend{font-weight:700;padding:0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+label.o{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+label.o input{margin-top:5px;width:18px;height:18px;flex:none;accent-color:var(--acc)}
+label.o.ok{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+label.o.bad{background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.fb{margin:8px 6px 0;font-size:14px;white-space:pre-wrap}
+.res{background:var(--acc);color:var(--acc-ink);border-radius:12px;padding:16px;margin-top:8px}
+.res b{font-size:26px;display:block}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:340px}
+.wrap{overflow-x:auto}
+.msg{min-height:22px;font-size:14px;margin:8px 0;white-space:pre-wrap}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+ul.sec{padding-left:20px;margin:8px 0 16px}
+ul.sec li{margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Конструктор чек-листов по кибергигиене</h1>
+<div class="tabs" role="tablist">
+<button role="tab" data-v="build" aria-selected="true">Конструктор</button>
+<button role="tab" data-v="run" aria-selected="false">Прохождение</button>
+<button role="tab" data-v="json" aria-selected="false">JSON и защита</button>
+</div>
+
+<section id="v-build">
+<input type="text" id="title" maxlength="80" aria-label="Название чек-листа" placeholder="Название чек-листа">
+<p class="hint">Перетащите блок на поле или нажмите на него. Перетаскивать уже добавленные блоки можно за значок ⠿, на телефоне удобнее стрелки.</p>
+<div class="pal" id="pal"></div>
+<div id="canvas"></div>
+</section>
+
+<section id="v-run" hidden></section>
+
+<section id="v-json" hidden>
+<h2>Структура в JSON</h2>
+<div class="wrap"><pre id="out"></pre></div>
+<div class="row"><button class="btn" id="copy">Скопировать JSON</button></div>
+<h2>Загрузить JSON</h2>
+<textarea id="imp" placeholder="Вставьте JSON сюда" aria-label="JSON для загрузки"></textarea>
+<div class="row"><button class="btn pri" id="load">Загрузить</button><button class="btn" id="xss">Проверить XSS-атаку</button></div>
+<div class="msg" id="msg" role="status"></div>
+<h2>Как устроена защита</h2>
+<ul class="sec">
+<li>Весь пользовательский текст попадает в страницу только через <code>textContent</code> и текстовые узлы. HTML никогда не разбирается, поэтому тег <code>&lt;script&gt;</code> остаётся просто строкой.</li>
+<li>Каждый JSON (из хранилища и при загрузке) проходит валидатор с белым списком: известные типы блоков, лимиты длины, уникальные безопасные id. Лишние поля отбрасываются.</li>
+<li>Картинки принимаются только как <code>data:image</code> форматов PNG, JPEG, GIF, WebP до 300 КБ. SVG и внешние ссылки запрещены, поэтому <code>javascript:</code> и трекинг-пиксели не пройдут.</li>
+<li>Страница работает под строгой Content-Security-Policy хостинга: чужие скрипты и запросы заблокированы даже при ошибке в коде. В реальном продукте эту же валидацию нужно повторить на сервере.</li>
+</ul>
+</section>
+</main>
+
+<script>
+const LIM={title:80,text:2000,opt:200,opts:6,img:400000,blocks:50,file:300000};
+const TYPES={text:'Текст',image:'Картинка',question:'Вопрос'};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==='class')e.className=v;else if(n==='text')e.textContent=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v)}e.append(...k);return e};
+const $=id=>document.getElementById(id);
+
+/* Валидатор: из любого входа строит новый чистый объект */
+function clean(raw){
+  if(!raw||typeof raw!=='object'||raw.version!==1||!Array.isArray(raw.blocks))throw new Error('Неверная структура: нужны version: 1 и массив blocks');
+  const s=(v,n)=>String(v==null?'':v).slice(0,n);
+  const blocks=raw.blocks.slice(0,LIM.blocks).map(b=>{
+    if(!b||typeof b!=='object')throw new Error('Блок должен быть объектом');
+    if(b.type==='text')return{id:uid(),type:'text',text:s(b.text,LIM.text)};
+    if(b.type==='image'){
+      const src=String(b.src||'');
+      if(src&&(src.length>LIM.img||!/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(src)))throw new Error('Картинка отклонена: разрешены только data:image (png, jpeg, gif, webp) до 300 КБ');
+      return{id:uid(),type:'image',src,alt:s(b.alt,200)};
+    }
+    if(b.type==='question'){
+      const seen=new Set();
+      const options=(Array.isArray(b.options)?b.options:[]).slice(0,LIM.opts).map(o=>{
+        let id=/^[a-z0-9]{1,12}$/.test(o&&o.id)?o.id:uid();
+        if(seen.has(id))id=uid();seen.add(id);
+        return{id,text:s(o&&o.text,LIM.opt)};
+      });
+      if(options.length<2)throw new Error('В вопросе нужно минимум 2 варианта');
+      const correct=options.some(o=>o.id===b.correct)?b.correct:options[0].id;
+      return{id:uid(),type:'question',text:s(b.text,LIM.text),options,correct,explain:s(b.explain,LIM.text)};
+    }
+    throw new Error('Неизвестный тип блока: '+s(b.type,30));
+  });
+  return{version:1,title:s(raw.title,LIM.title),blocks};
+}
+
+const newBlock=t=>t==='text'?{id:uid(),type:'text',text:''}:t==='image'?{id:uid(),type:'image',src:'',alt:''}:
+  {id:uid(),type:'question',text:'',options:[{id:'a'+uid(),text:''},{id:'b'+uid(),text:''}],correct:'',explain:''};
+function fixCorrect(b){if(!b.options.some(o=>o.id===b.correct))b.correct=b.options[0].id}
+
+const sample={version:1,title:'Основы кибергигиены',blocks:[
+ {type:'text',text:'Пять минут на проверку: как не стать жертвой фишинга и слабых паролей.'},
+ {type:'question',text:'Вам пришло письмо «Срочно подтвердите пароль» со ссылкой. Что делать?',options:[{id:'a1',text:'Перейти по ссылке и ввести пароль'},{id:'b2',text:'Не переходить и сообщить в службу ИБ'},{id:'c3',text:'Переслать коллегам'}],correct:'b2',explain:'Срочность и просьба ввести пароль — признаки фишинга. Сообщите в службу ИБ.'},
+ {type:'question',text:'Какой пароль надёжнее?',options:[{id:'a1',text:'Qwerty2024'},{id:'b2',text:'длинная фраза из 4–5 случайных слов'},{id:'c3',text:'Имя и год рождения'}],correct:'b2',explain:'Длина важнее хитрых символов, а фразу проще запомнить.'}]};
+
+let doc;
+try{doc=clean(JSON.parse(localStorage.getItem('cyber-draft')))}catch(e){doc=clean(sample)}
+const save=()=>{try{localStorage.setItem('cyber-draft',JSON.stringify(doc))}catch(e){}};
+
+/* Палитра */
+const pal=$('pal');let drag=null,dropIdx=-1;
+Object.keys(TYPES).forEach(t=>{
+  const c=h('button',{class:'chip',draggable:'true',text:'+ '+TYPES[t]});
+  c.addEventListener('dragstart',e=>{drag={add:t};e.dataTransfer.setData('text/plain','x')});
+  c.addEventListener('dragend',()=>{drag=null;mark(-1)});
+  c.addEventListener('click',()=>{doc.blocks.push(newBlock(t));save();render()});
+  pal.append(c);
+});
+
+/* Drag-and-drop */
+const canvas=$('canvas');
+function idxAt(y){const cs=[...canvas.querySelectorAll('.blk')];for(let i=0;i<cs.length;i++){const r=cs[i].getBoundingClientRect();if(y<r.top+r.height/2)return i}return cs.length}
+function mark(i){dropIdx=i;canvas.classList.remove('end');canvas.querySelectorAll('.before').forEach(x=>x.classList.remove('before'));
+  if(i<0)return;const cs=canvas.querySelectorAll('.blk');if(i>=cs.length)canvas.classList.add('end');else cs[i].classList.add('before')}
+canvas.addEventListener('dragover',e=>{if(!drag)return;e.preventDefault();mark(idxAt(e.clientY))});
+canvas.addEventListener('drop',e=>{
+  if(!drag)return;e.preventDefault();const i=idxAt(e.clientY);
+  if(drag.add)doc.blocks.splice(i,0,newBlock(drag.add));
+  else{const f=doc.blocks.findIndex(b=>b.id===drag.id);if(f>=0){const[b]=doc.blocks.splice(f,1);doc.blocks.splice(f<i?i-1:i,0,b)}}
+  drag=null;save();render();
+});
+
+function move(i,d){const j=i+d;if(j<0||j>=doc.blocks.length)return;[doc.blocks[i],doc.blocks[j]]=[doc.blocks[j],doc.blocks[i]];save();render()}
+
+function card(b,i){
+  const c=h('div',{class:'blk '+b.type});
+  const grip=h('span',{class:'grip',draggable:'true',title:'Перетащить',text:'⠿'});
+  grip.addEventListener('dragstart',e=>{drag={id:b.id};e.dataTransfer.setData('text/plain','x');e.dataTransfer.setDragImage(c,12,12)});
+  grip.addEventListener('dragend',()=>{drag=null;mark(-1)});
+  c.append(h('div',{class:'hd'},grip,h('span',{text:TYPES[b.type]}),h('span',{class:'sp'}),
+    h('button',{class:'ib','aria-label':'Вверх',text:'↑',onclick:()=>move(i,-1)}),
+    h('button',{class:'ib','aria-label':'Вниз',text:'↓',onclick:()=>move(i,1)}),
+    h('button',{class:'ib','aria-label':'Удалить блок',text:'✕',onclick:()=>{doc.blocks.splice(i,1);save();render()}})));
+  const field=(ph,key,tag='textarea',max=LIM.text)=>{const e=h(tag,tag==='input'?{type:'text',maxlength:max,placeholder:ph,'aria-label':ph}:{maxlength:max,placeholder:ph,'aria-label':ph});e.value=b[key];e.addEventListener('input',()=>{b[key]=e.value;save()});return e};
+  if(b.type==='text')c.append(field('Текст для участников','text'));
+  if(b.type==='image'){
+    const f=h('input',{type:'file',accept:'image/png,image/jpeg,image/gif,image/webp','aria-label':'Файл картинки'});
+    const note=h('div',{class:'msg',role:'status'});
+    f.addEventListener('change',()=>{const file=f.files[0];if(!file)return;
+      if(!/^image\/(png|jpeg|gif|webp)$/.test(file.type)||file.size>LIM.file){note.className='msg err';note.textContent='Нужен PNG, JPEG, GIF или WebP до 300 КБ';return}
+      const r=new FileReader();r.onload=()=>{b.src=String(r.result);save();render()};r.readAsDataURL(file)});
+    c.append(f,note);
+    if(b.src)c.append(h('img',{class:'pic',src:b.src,alt:b.alt}));
+    c.append(field('Описание картинки (alt)','alt','input',200));
+  }
+  if(b.type==='question'){
+    fixCorrect(b);
+    c.append(field('Текст вопроса','text'));
+    c.append(h('div',{class:'hint',text:'Отметьте верный ответ кружком слева.'}));
+    b.options.forEach((o,k)=>{
+      const r=h('input',{type:'radio',name:'c'+b.id,'aria-label':'Верный ответ'});r.checked=o.id===b.correct;
+      r.addEventListener('change',()=>{b.correct=o.id;save()});
+      const t=h('input',{type:'text',maxlength:LIM.opt,placeholder:'Вариант '+(k+1),'aria-label':'Вариант '+(k+1)});t.value=o.text;
+      t.addEventListener('input',()=>{o.text=t.value;save()});
+      const row=h('div',{class:'opt'},r,t);
+      if(b.options.length>2)row.append(h('button',{class:'ib','aria-label':'Удалить вариант',text:'✕',onclick:()=>{b.options.splice(k,1);fixCorrect(b);save();render()}}));
+      c.append(row);
+    });
+    if(b.options.length<LIM.opts)c.append(h('button',{class:'btn',text:'+ Вариант',onclick:()=>{b.options.push({id:'o'+uid(),text:''});save();render()}}));
+    c.append(h('div',{style:'height:8px'}),field('Пояснение после ответа','explain'));
+  }
+  return c;
+}
+function render(){
+  const t=$('title');if(document.activeElement!==t)t.value=doc.title;
+  canvas.replaceChildren();
+  if(!doc.blocks.length)canvas.append(h('div',{class:'empty',text:'Пока пусто. Перетащите сюда блок или нажмите на него выше.'}));
+  doc.blocks.forEach((b,i)=>canvas.append(card(b,i)));
+}
+$('title').addEventListener('input',e=>{doc.title=e.target.value;save()});
+
+/* Прохождение */
+function renderRun(){
+  const q=$('v-run');q.replaceChildren(h('h2',{text:doc.title||'Без названия'}));
+  const items=[];
+  doc.blocks.forEach(b=>{
+    if(b.type==='text')q.append(h('p',{class:'qt',text:b.text}));
+    if(b.type==='image'&&b.src)q.append(h('img',{class:'pic',src:b.src,alt:b.alt}));
+    if(b.type==='question'){
+      const fs=h('fieldset',{},h('legend',{text:b.text||'Вопрос без текста'}));const fb=h('div',{class:'fb'});
+      const ins=b.options.map(o=>{const r=h('input',{type:'radio',name:'q'+b.id});const l=h('label',{class:'o'},r,h('span',{text:o.text||'—'}));fs.append(l);return{o,r,l}});
+      fs.append(fb);items.push({b,ins,fb});q.append(fs);
+    }
+  });
+  if(!items.length){q.append(h('div',{class:'empty',text:'В чек-листе нет вопросов. Добавьте их во вкладке «Конструктор».'}));return}
+  const res=h('div');
+  const done=h('button',{class:'btn pri',text:'Показать результат',onclick:()=>{
+    let score=0;
+    items.forEach(({b,ins,fb})=>{
+      const sel=ins.find(x=>x.r.checked);
+      ins.forEach(x=>{x.r.disabled=true;if(x.o.id===b.correct)x.l.classList.add('ok');else if(x===sel)x.l.classList.add('bad')});
+      const ok=sel&&sel.o.id===b.correct;if(ok)score++;
+      fb.textContent=(ok?'Верно. ':sel?'Неверно. ':'Нет ответа. ')+b.explain;
+    });
+    const p=score/items.length;
+    res.replaceChildren(h('div',{class:'res'},h('b',{text:score+' из '+items.length}),
+      h('span',{text:p>=.8?'Отличная кибергигиена.':p>=.5?'Неплохо, но есть что повторить.':'Стоит пройти материал ещё раз.'})),
+      h('div',{class:'row'},h('button',{class:'btn',text:'Пройти заново',onclick:renderRun})));
+    done.hidden=true;res.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }});
+  q.append(done,res);
+}
+
+/* JSON и защита */
+const msg=(t,c)=>{const m=$('msg');m.textContent=t;m.className='msg '+(c||'')};
+function renderJson(){const o=JSON.parse(JSON.stringify(doc));o.blocks.forEach(b=>{if(b.src)b.src=b.src.slice(0,40)+'…(base64)'});$('out').textContent=JSON.stringify(o,null,2)}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(doc,null,2));msg('Скопировано','ok')}catch(e){msg('Не удалось скопировать: выделите текст вручную','err')}};
+$('load').onclick=()=>{try{doc=clean(JSON.parse($('imp').value));save();render();renderJson();msg('Загружено блоков: '+doc.blocks.length,'ok')}catch(e){msg('Ошибка: '+e.message,'err')}};
+$('xss').onclick=()=>{
+  const evil='<img src=x onerror=alert(1)><script>alert(2)<\/script>';
+  doc.blocks.push({id:uid(),type:'text',text:evil},{id:uid(),type:'question',text:evil,options:[{id:'a1',text:evil},{id:'b2',text:'Безопасно'}],correct:'b2',explain:evil});
+  save();render();renderJson();
+  let r='Строка с тегами добавлена в блоки: во вкладке «Прохождение» она видна как обычный текст и ничего не выполняет.';
+  try{clean({version:1,blocks:[{type:'image',src:'javascript:alert(1)'}]})}catch(e){r+='\nКартинка с javascript: отклонена валидатором. '+e.message}
+  msg(r,'ok');
+};
+
+/* Вкладки */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['build','run','json'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);
+  if(b.dataset.v==='run')renderRun();if(b.dataset.v==='json')renderJson();
+});
+render();
+</script>
+</body>
+</html>
